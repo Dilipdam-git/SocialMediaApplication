@@ -43,9 +43,9 @@ app.use('/api/chat', chatRoutes);
 // app.use(express.static(frontendBuildPath));
 
 
-app.get('*', (req, res) => {
-  res.sendFile(path.resolve(frontendBuildPath, 'index.html'));
-});
+// app.get('*', (req, res) => {
+//   res.sendFile(path.resolve(frontendBuildPath, 'index.html'));
+// });
 
 // 4. Socket.IO setup
 const io = new Server(server, {
