@@ -38,7 +38,7 @@ app.use('/api/posts', postRoutes);
 app.use('/api/chat', chatRoutes);
 
 // 3. Serve React frontend (Update 'frontend' if your folder has a different name)
-const frontendBuildPath = path.join(__dirname, '../frontend/dist');
+const frontendBuildPath = path.join(__dirname, '../frontend/build');
 app.use(express.static(frontendBuildPath));
 
 app.get('*', (req, res) => {
