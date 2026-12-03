@@ -25,7 +25,11 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/chat', chatRoutes);
-
+// Allow your Render frontend URL (and localhost for local testing)
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  'https://dilipdam-socialmediaapplication-guvi.onrender.com', // or http://localhost:5173 for Vite
+];
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
