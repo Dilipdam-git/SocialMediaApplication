@@ -19,7 +19,7 @@ const server = http.createServer(app);
 // 1. Setup CORS before routes
 const allowedOrigins = [
   process.env.FRONTEND_URL,
-  'https://dilipdam-socialmediaapplication-guvi1.onrender.com',
+  
   'http://localhost:5173',
 ].filter(Boolean);
 
@@ -38,8 +38,10 @@ app.use('/api/posts', postRoutes);
 app.use('/api/chat', chatRoutes);
 
 // 3. Serve React frontend (Update 'frontend' if your folder has a different name)
-const frontendBuildPath = path.join(__dirname, '../frontend/build');
+// 3. Serve React frontend from frontend/npxcreateapp/build
+const frontendBuildPath = path.join(__dirname, '../frontend/npxcreateapp/build');
 app.use(express.static(frontendBuildPath));
+
 
 app.get('*', (req, res) => {
   res.sendFile(path.resolve(frontendBuildPath, 'index.html'));
