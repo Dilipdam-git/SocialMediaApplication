@@ -19,7 +19,7 @@ const server = http.createServer(app);
 // 1. Setup CORS before routes
 const allowedOrigins = [
   process.env.FRONTEND_URL,
-  'https://dilipdam-socialmediaapplication-guvi.onrender.com',
+  'https://dilipdam-socialmediaapplication-guvi1.onrender.com',
   'http://localhost:5173',
 ].filter(Boolean);
 
