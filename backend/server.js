@@ -36,7 +36,11 @@ const io = new Server(server, {
     origin: '*',
   },
 });
-
+app.use(cors({
+  origin: allowedOrigins,
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  credentials: true // Include this only if you send cookies or auth headers
+}));
 io.on('connection', (socket) => {
     console.log('New client connected');
   
