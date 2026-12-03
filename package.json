@@ -1,7 +1,1 @@
-{
-  "name": "mern-monolith",
-  "scripts": {
-    "build": "npm install --prefix backend && npm install --prefix frontend/app && npm run build --prefix frontend/app",
-    "start": "node backend/server.js"
-  }
-}
+
