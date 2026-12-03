@@ -26,10 +26,17 @@ app.use('/api/users', userRoutes);
 app.use('/api/posts', postRoutes);
 app.use('/api/chat', chatRoutes);
 // Allow your Render frontend URL (and localhost for local testing)
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  'https://dilipdam-socialmediaapplication-guvi.onrender.com', // or http://localhost:5173 for Vite
-];
+// const allowedOrigins = [
+//   process.env.FRONTEND_URL,
+//   'https://dilipdam-socialmediaapplication-guvi.onrender.com', // or http://localhost:5173 for Vite
+// ];
+// 2. Serve static files from the React frontend build folder
+app.use(express.static(path.join(__dirname, "../frontend/dist")));
+
+// 3. Catch-all route to let React Router handle client-side navigation
+app.get("*", (req, res) => {
+  res.sendFile(path.resolve(__dirname, "../frontend/dist", "index.html"));
+});
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
