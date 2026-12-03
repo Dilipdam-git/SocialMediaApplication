@@ -39,7 +39,7 @@ app.use('/api/chat', chatRoutes);
 
 // 3. Serve React frontend (Update 'frontend' if your folder has a different name)
 // 3. Serve React frontend from frontend/npxcreateapp/build
-const frontendBuildPath = path.join(__dirname, '../frontend/npxcreateapp/build');
+const frontendBuildPath = path.join(__dirname, '../frontend/build');
 app.use(express.static(frontendBuildPath));
 
 
