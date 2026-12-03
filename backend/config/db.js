@@ -1,18 +1,13 @@
-const mongoose =require("mongoose");
-const connectDB = async()=>{
-    try{
-       const connectDB = async () => {
-    
-      const conn = await mongoose.connect(process.env.MONGO_URI);
-    }
+const mongoose = require('mongoose');
+
+const connectDB = async () => {
+  try {
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(`DB is connected BOSS: ${conn.connection.host}`);
+  } catch (error) {
+    console.error('Error OPPS:', error.message);
+    process.exit(1);
   }
-        console.log("Db is connected BOSS")
+};
 
-    }
-    catch(error){
-        console.error("Error OPPS",error)
-        process.exit(1)
-    }
-}
-
-module.exports=connectDB
+module.exports = connectDB;
