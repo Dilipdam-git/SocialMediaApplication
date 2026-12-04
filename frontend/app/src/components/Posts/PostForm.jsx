@@ -11,7 +11,7 @@ function PostForm({ fetchPosts }) {
   const handleClose = () => setMessage("");
   const [content, setContent] = useState("");
   const [image, setImage] = useState(null);
-
+  const API_URL = process.env.REACT_APP_API_URL;
   const submitHandler = async (e) => {
     e.preventDefault();
     const formData = new FormData();
@@ -29,7 +29,7 @@ function PostForm({ fetchPosts }) {
         },
       };
 
-      await axios.post("/api/posts", formData, config);
+      await axios.post("${API_URL}/api/posts", formData, config);
       setContent("");
       setImage(null);
       fetchPosts();
