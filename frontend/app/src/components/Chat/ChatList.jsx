@@ -12,7 +12,7 @@ function ChatList() {
   const [error, setError] = useState(null);
   const handleClose = () => setMessage("");
   const navigate = useNavigate();
-
+  const API_URL = process.env.REACT_APP_API_URL;
   const fetchChats = async () => {
     try {
       setLoading(true);
@@ -23,7 +23,7 @@ function ChatList() {
         },
       };
 
-      const { data } = await axios.get("/api/chat", config);
+      const { data } = await axios.get("${API_URL}/api/chat", config);
       setChats(data);
     } catch (error) {
       setError(
