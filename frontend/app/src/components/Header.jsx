@@ -16,8 +16,8 @@ function Header() {
   const logoutHandler = () => {
     localStorage.removeItem("userInfo");
     setUser(null);
-    navigate("/login");
-    // window.location.reload();
+    // navigate("/login");
+    window.location.reload();
   
   };
 
