@@ -21,7 +21,12 @@ function Login() {
   const [show, setShow] = useState("fa fa-eye-slash");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+ const API_URL = process.env.REACT_APP_API_URL;
 
+// const { data } = await axios.post(
+//   `${API_URL}/api/auth/login`,
+//   formValues
+// );
   const [formValues, setFormValues] = useState({
     email: "",
     password: "",
@@ -120,7 +125,7 @@ function Login() {
         },
       };
 
-      const { data } = await axios.post("/api/auth/login", formValues, config);
+      const { data } = await axios.post(`${API_URL}/api/auth/login`, formValues, config);
       localStorage.setItem("userInfo", JSON.stringify(data));
       clearForm();
       window.location.reload();
