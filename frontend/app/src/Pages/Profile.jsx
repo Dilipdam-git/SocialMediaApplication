@@ -51,10 +51,10 @@ function Profile() {
           },
         };
 
-        const { data } = await axios.get("/api/users/profile", config);
+        const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
         setUser(data);
 
-        const {data:postsData} =await axios.get(`/api/posts/user/${pasredUser._id}`,config);
+        const {data:postsData} =await axios.get(`${API_URL}/api/posts/user/${pasredUser._id}`,config);
         setUserPosts(postsData)
 
         if (data.twoFactorAuthSecret) {
