@@ -15,7 +15,7 @@ function Chat() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [messageContent, setMessageContent] = useState('');
-
+  const API_URL = process.env.REACT_APP_API_URL;
 
   useEffect(() => {
     socket = io(ENDPOINT);
@@ -42,7 +42,7 @@ function Chat() {
         },
       };
 
-      const { data } = await axios.get(`/api/chat/${chatId}`, config);
+      const { data } = await axios.get(`${API_URL}/api/chat/${chatId}`, config);
       setMessages(data); // Assuming data contains the array of messages
       setLoading(false);
     } catch (error) {
@@ -68,7 +68,7 @@ function Chat() {
         },
       };
 
-      const { data } = await axios.post(`/api/chat/${chatId}/message`, { content: messageContent }, config);
+      const { data } = await axios.post(`${API_URL}/api/chat/${chatId}/message`, { content: messageContent }, config);
       const lastMessage = data.messages[data.messages.length - 1]; // Get the last message
  
       socket.emit('sendMessage', { chatId,  "content":lastMessage.content});
