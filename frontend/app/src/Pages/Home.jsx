@@ -16,6 +16,8 @@ function Home() {
     const handleClose = () => setMessage("");
     const [posts, setPosts] = useState([]);
     const [chats,setChats] = useState([])
+    const API_URL = process.env.REACT_APP_API_URL;
+
 
 
 const startChartHandler = async (userId)=>{
@@ -28,8 +30,8 @@ const startChartHandler = async (userId)=>{
         Authorization: `Bearer ${userInfo.token}`,
       },
     };
-
-    const {data} = await axios.post('/api/chat',{userId},config);
+    // const {data}=await axios.post(`${API_URL}/api/auth/signup`, formValues);
+    const {data} = await axios.post('${API_URL}/api/chat',{userId},config);
     navigate(`/chat/${data._id}`);
 
   }
