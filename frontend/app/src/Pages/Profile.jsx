@@ -135,7 +135,7 @@ function Profile() {
         },
       };
   
-      const {data} = await axios.post('/api/chat',{userId},config);
+      const {data} = await axios.post(`${API_URL}/api/chat`,{userId},config);
       navigate(`/chat/${data._id}`);
   
     }
@@ -170,7 +170,7 @@ function Profile() {
       formData.append("profilePicture", profilePicture);
 
       const { data } = await axios.post(
-        "/api/users/profile/upload",
+        `${API_URL}/api/users/profile/upload`,
         formData,
         config
       );
