@@ -22,6 +22,8 @@ function Signup() {
   const handleClose = () => setMessage("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const API_URL = process.env.REACT_APP_API_URL;
+
 
   const [formValues, setFormValues] = useState({
     username: "",
@@ -154,7 +156,7 @@ function Signup() {
           "Content-Type": "application/json",
         },
       };
-      const { data } = await axios.post("/api/auth/signup", formValues, config);
+      const { data } = await axios.post(`${API_URL}/api/auth/signup`, formValues,config);
       localStorage.setItem("userInfo", JSON.stringify(data));
       clearForm();
       window.location.reload();
