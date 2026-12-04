@@ -109,7 +109,7 @@ function PostList({ posts, fetchPosts ,startChartHandler}) {
                       >
                         <i className="fa-solid fa-trash"></i>
                       </Button>
-                    )}
+                   ) )}
 
 <Button variant="light" onClick={()=>startChartHandler(post.user._id)}>Chat</Button>
                   </div>
