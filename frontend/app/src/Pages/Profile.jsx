@@ -107,7 +107,7 @@ function Profile() {
       };
 
       const { data } = await axios.get(
-        `/api/users/search?keyword=${keyword}`,
+        `${API_URL}/api/users/search?keyword=${keyword}`,
         config
       );
       setResults(data);
@@ -203,7 +203,7 @@ function Profile() {
         },
       };
 
-      const { data } = await axios.post("/api/auth/enable-2fa", {}, config);
+      const { data } = await axios.post(`${API_URL}/api/auth/enable-2fa`, {}, config);
       const otpauthUrl = data.secret;
       QRCode.toDataURL(otpauthUrl, { width: 200, margin: 2 }, (err, url) => {
         if (err) {
@@ -238,7 +238,7 @@ function Profile() {
         },
       };
 
-      await axios.post(`/api/users/follow/${userId}`, {}, config);
+      await axios.post(`{API_URL}/api/users/follow/${userId}`, {}, config);
       setMessage("User followed Successfully");
       const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
       // const { data } = await axios.get("/api/users/profile", config);
@@ -267,10 +267,10 @@ function Profile() {
         },
       };
 
-      await axios.post(`/api/users/unfollow/${userId}`, {}, config);
+      await axios.post(`${API_URL}/api/users/unfollow/${userId}`, {}, config);
       setMessage("User followed Successfully");
 
-      const { data } = await axios.get("/api/users/profile", config);
+      const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
       setUser(data);
     } catch (error) {
       setError(
