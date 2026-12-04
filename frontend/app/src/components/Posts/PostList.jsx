@@ -10,7 +10,7 @@ function PostList({ posts, fetchPosts ,startChartHandler}) {
   const [message, setMessage] = useState("");
   const handleClose = () => setMessage("");
   const [commentContent, setCommentContent] = useState({});
-
+   const API_URL = process.env.REACT_APP_API_URL;
   const submitCommentHandler = async (postId) => {
     try {
       setLoading(true);
@@ -23,7 +23,7 @@ function PostList({ posts, fetchPosts ,startChartHandler}) {
       };
 
       await axios.post(
-        `/api/posts/${postId}/comments`,
+        `${API_URL}/api/posts/${postId}/comments`,
         { content: commentContent[postId] },
         config
       );
@@ -52,7 +52,7 @@ function PostList({ posts, fetchPosts ,startChartHandler}) {
         };
 
         await axios.delete(
-          `/api/posts/${postId}`,
+          `${API_URL}/api/posts/${postId}`,
 
           config
         );
