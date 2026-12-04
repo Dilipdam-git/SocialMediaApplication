@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import {
   Container,
@@ -13,10 +14,10 @@ import axios from "axios";
 import Loader from "../components/Loader";
 import Message from "../components/Message";
 import QRCode from "qrcode";
-import UserPosts from "../components/Posts/UserPosts";
 
 function Profile() {
   const navigate = useNavigate();
+
   const [user, setUser] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -25,57 +26,94 @@ function Profile() {
   const [keyword, setKeyword] = useState("");
   const [results, setResults] = useState([]);
   const [profilePicture, setProfilePicture] = useState(null);
-  const handleClose = () => setMessage("");
-  const [userPosts, setUserPosts] = useState([]); // State for user posts
+  const [userPosts, setUserPosts] = useState([]);
+
   const API_URL = process.env.REACT_APP_API_URL;
 
+  const getConfig = () => {
+    const userInfo = localStorage.getItem("userInfo");
 
+    if (!userInfo) {
+      navigate("/login");
+      return null;
+    }
+
+    const parsedUser = JSON.parse(userInfo);
+
+    return {
+      headers: {
+        Authorization: `Bearer ${parsedUser.token}`,
+      },
+    };
+  };
+
+  // Fetch user profile
   useEffect(() => {
     const fetchUserProfile = async () => {
       try {
         setLoading(true);
+        setError(null);
+
         const userInfo = localStorage.getItem("userInfo");
 
         if (!userInfo) {
           navigate("/login");
           return;
         }
-        else {
 
-        }
-        const pasredUser = JSON.parse(userInfo);
+        const parsedUser = JSON.parse(userInfo);
+
         const config = {
           headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${pasredUser.token}`,
+            Authorization: `Bearer ${parsedUser.token}`,
           },
         };
 
-        const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
+        const { data } = await axios.get(
+          `${API_URL}/api/users/profile`,
+          config
+        );
+
         setUser(data);
 
-        const {data:postsData} =await axios.get(`${API_URL}/api/posts/user/${pasredUser._id}`,config);
-        setUserPosts(postsData)
+        // Fetch user's posts
+        const { data: postsData } = await axios.get(
+          `${API_URL}/api/posts/user/${parsedUser._id}`,
+          config
+        );
 
-        if (data.twoFactorAuthSecret) {
-          const otpauthurl = `otpauth://totp/SecretKey?secret=${data.twoFactorAuthSecret}`;
-          QRCode.toDataURL(
-            otpauthurl,
-            { width: 200, margin: 2 },
-            (err, url) => {
-              if (!err) {
-                setQrCodeUrl(url);
-              }
-            }
-          );
+        setUserPosts(Array.isArray(postsData) ? postsData : []);
+
+        // IMPORTANT: Do not show QR code if 2FA is already enabled.
+        if (data.twoFactorAuth === true) {
+          setQrCodeUrl("");
+        } else if (data.twoFactorAuthSecret) {
+          try {
+            const otpauthUrl = data.twoFactorAuthSecret.startsWith(
+              "otpauth://"
+            )
+              ? data.twoFactorAuthSecret
+              : `otpauth://totp/SecretKey?secret=${data.twoFactorAuthSecret}`;
+
+            const qrUrl = await QRCode.toDataURL(otpauthUrl, {
+              width: 200,
+              margin: 2,
+            });
+
+            setQrCodeUrl(qrUrl);
+          } catch (qrError) {
+            console.error("QR generation error:", qrError);
+            setQrCodeUrl("");
+          }
+        } else {
+          setQrCodeUrl("");
         }
       } catch (error) {
         setError(
-          error.response && error.response.data.message
-            ? error.response.data.message
-            : error.message
+          error.response?.data?.message || error.message
         );
-        if (error.response && error.response.status === 401) {
+
+        if (error.response?.status === 401) {
           localStorage.removeItem("userInfo");
           navigate("/login");
         }
@@ -85,86 +123,70 @@ function Profile() {
     };
 
     fetchUserProfile();
-  }, [navigate]);
+  }, [navigate, API_URL]);
 
+  // Search users
   const searchHandler = async (e) => {
     e.preventDefault();
+
     try {
       setLoading(true);
       setError(null);
-      const userInfo = localStorage.getItem("userInfo");
 
-      if (!userInfo) {
-        navigate("/login");
-        return;
-      }
-      const pasredUser = JSON.parse(userInfo);
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${pasredUser.token}`,
-        },
-      };
+      const config = getConfig();
+      if (!config) return;
 
       const { data } = await axios.get(
-        `${API_URL}/api/users/search?keyword=${keyword}`,
+        `${API_URL}/api/users/search?keyword=${encodeURIComponent(keyword)}`,
         config
       );
-      setResults(data);
+
+      setResults(Array.isArray(data) ? data : []);
     } catch (error) {
-      setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
-      );
+      setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
     }
   };
 
-
-
-  const startChartHandler = async (userId)=>{
-    try{
-      setLoading(true);
-      const userInfo=JSON.parse(localStorage.getItem('userInfo'))
-      const config = {
-        headers: {
-          'Content-Type':'application/json',
-          Authorization: `Bearer ${userInfo.token}`,
-        },
-      };
-  
-      const {data} = await axios.post(`${API_URL}/api/chat`,{userId},config);
-      navigate(`/chat/${data._id}`);
-  
-    }
-    catch (error) {
-      setError(error.response && error.response.data.message ? error.response.data.message : error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-
-  const uploadProfilePictureHandler = async (e) => {
-    e.preventDefault();
+  // Start chat
+  const startChartHandler = async (userId) => {
     try {
       setLoading(true);
       setError(null);
-      const userInfo = localStorage.getItem("userInfo");
 
-      if (!userInfo) {
-        navigate("/login");
-        return;
-      }
-      const pasredUser = JSON.parse(userInfo);
-      const config = {
-        headers: {
-          "Content-Type": "multipart/form-data",
-          Authorization: `Bearer ${pasredUser.token}`,
-        },
-      };
+      const config = getConfig();
+      if (!config) return;
+
+      const { data } = await axios.post(
+        `${API_URL}/api/chat`,
+        { userId },
+        config
+      );
+
+      navigate(`/chat/${data._id}`);
+    } catch (error) {
+      setError(error.response?.data?.message || error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Upload profile picture
+  const uploadProfilePictureHandler = async (e) => {
+    e.preventDefault();
+
+    if (!profilePicture) {
+      setError("Please select a profile picture first.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError(null);
+
+      const config = getConfig();
+      if (!config) return;
 
       const formData = new FormData();
       formData.append("profilePicture", profilePicture);
@@ -174,110 +196,117 @@ function Profile() {
         formData,
         config
       );
+
       setMessage("Profile Picture Updated Successfully");
-      setUser({ ...user, profilePicture: data.profilePicture });
+      setUser((prevUser) => ({
+        ...prevUser,
+        profilePicture: data.profilePicture,
+      }));
+
+      setProfilePicture(null);
     } catch (error) {
-      setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
-      );
+      setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
     }
   };
 
+  // Enable 2FA and generate QR code
   const enable2FA = async () => {
     try {
       setLoading(true);
-      setError("");
+      setError(null);
       setMessage("");
 
-      const userInfo = localStorage.getItem("userInfo");
-      const parsedUser = JSON.parse(userInfo);
+      const config = getConfig();
+      if (!config) return;
 
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${parsedUser.token}`,
-        },
-      };
-
-      const { data } = await axios.post(`${API_URL}/api/auth/enable-2fa`, {}, config);
-      const otpauthUrl = data.secret;
-      QRCode.toDataURL(otpauthUrl, { width: 200, margin: 2 }, (err, url) => {
-        if (err) {
-          setError("Failed to generate QR Code");
-        } else {
-          setQrCodeUrl(url);
-        }
-      });
-      setMessage("Two Factor authentication enabled successfully...");
-    } catch (error) {
-      setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
+      const { data } = await axios.post(
+        `${API_URL}/api/auth/enable-2fa`,
+        {},
+        config
       );
+
+      if (!data.secret) {
+        throw new Error("Secret was not returned by the server.");
+      }
+
+      const otpauthUrl = data.secret.startsWith("otpauth://")
+        ? data.secret
+        : `otpauth://totp/SecretKey?secret=${data.secret}`;
+
+      const qrUrl = await QRCode.toDataURL(otpauthUrl, {
+        width: 200,
+        margin: 2,
+      });
+
+      setQrCodeUrl(qrUrl);
+
+      setMessage(
+        "Scan the QR code with your authenticator app and complete OTP verification to activate 2FA."
+      );
+    } catch (error) {
+      setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
     }
   };
 
+  // Follow user
   const followUser = async (userId) => {
     try {
       setLoading(true);
+      setError(null);
 
-      const userInfo = localStorage.getItem("userInfo");
-      const parsedUser = JSON.parse(userInfo);
+      const config = getConfig();
+      if (!config) return;
 
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${parsedUser.token}`,
-        },
-      };
+      await axios.post(
+        `${API_URL}/api/users/follow/${userId}`,
+        {},
+        config
+      );
 
-      await axios.post(`{API_URL}/api/users/follow/${userId}`, {}, config);
-      setMessage("User followed Successfully");
-      const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
-      // const { data } = await axios.get("/api/users/profile", config);
+      setMessage("User followed successfully");
+
+      const { data } = await axios.get(
+        `${API_URL}/api/users/profile`,
+        config
+      );
+
       setUser(data);
     } catch (error) {
-      setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
-      );
+      setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
     }
   };
+
+  // Unfollow user
   const unfollowUser = async (userId) => {
     try {
       setLoading(true);
+      setError(null);
 
-      const userInfo = localStorage.getItem("userInfo");
-      const parsedUser = JSON.parse(userInfo);
+      const config = getConfig();
+      if (!config) return;
 
-      const config = {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${parsedUser.token}`,
-        },
-      };
+      await axios.post(
+        `${API_URL}/api/users/unfollow/${userId}`,
+        {},
+        config
+      );
 
-      await axios.post(`${API_URL}/api/users/unfollow/${userId}`, {}, config);
-      setMessage("User followed Successfully");
+      setMessage("User unfollowed successfully");
 
-      const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
+      const { data } = await axios.get(
+        `${API_URL}/api/users/profile`,
+        config
+      );
+
       setUser(data);
     } catch (error) {
-      setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
-      );
+      setError(error.response?.data?.message || error.message);
     } finally {
       setLoading(false);
     }
@@ -285,23 +314,35 @@ function Profile() {
 
   return (
     <Container>
+      {loading && <Loader />}
+
       <Row>
+        {/* Profile details */}
         <Col md="5">
           <Card className="mt-4 p-3">
-            <h3 className="text-center bg-light text-dark mt-2">Welcome</h3>
+            <h3 className="text-center bg-light text-dark mt-2">
+              Welcome
+            </h3>
+
             {message && (
-              <Message variant="success" onClose={() => setMessage("")}>
+              <Message
+                variant="success"
+                onClose={() => setMessage("")}
+              >
                 {message}
               </Message>
             )}
+
             {error && (
-              <Message variant="danger" onClose={() => setError(null)}>
+              <Message
+                variant="danger"
+                onClose={() => setError(null)}
+              >
                 {error}
               </Message>
             )}
 
-            {/* profile pic */}
-
+            {/* Profile picture */}
             <div className="text-center">
               {user.profilePicture ? (
                 <img
@@ -315,7 +356,7 @@ function Profile() {
                 <div
                   className="placeholder rounded-circle"
                   style={{ width: "100px", height: "100px" }}
-                ></div>
+                />
               )}
             </div>
 
@@ -323,66 +364,74 @@ function Profile() {
               <Form.Group>
                 <Form.Control
                   type="file"
-                  onChange={(e) => setProfilePicture(e.target.files[0])}
-                ></Form.Control>
+                  accept="image/*"
+                  onChange={(e) =>
+                    setProfilePicture(e.target.files[0])
+                  }
+                />
               </Form.Group>
-              <Button type="submit" variant="light" className="mt-3 btn-sm">
+
+              <Button
+                type="submit"
+                variant="light"
+                className="mt-3 btn-sm"
+              >
                 Upload/Edit Profile Picture
               </Button>
             </Form>
 
             <ul className="list-group mt-3">
-              <li className="list-group-item list-group-item-light  d-flex justify-content-between align-items-center">
+              <li className="list-group-item list-group-item-light">
                 <strong>Username:</strong> {user.username}
               </li>
-              <li className="list-group-item list-group-item-secondary d-flex justify-content-between align-items-center">
+
+              <li className="list-group-item list-group-item-secondary">
                 <strong>Email:</strong> {user.email}
               </li>
-              {!user.twoFactorAuth && (
-                <Button onClick={enable2FA} variant="primary" className="mt-3">
-                  Enable 2FA
-                </Button>
-              )}
-
-              {qrCodeUrl && (
-                <div
-                  className="accordion accordion-flush"
-                  id="accordionFlushExample"
-                >
-                  <div className="accordion-item">
-                    <h2 className="accordion-header">
-                      <button
-                        className="accordion-button collapsed"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#flush-collapseOne"
-                        aria-expanded="false"
-                        aria-controls="flush-collapseOne"
-                      >
-                        Authenticate QR Code
-                      </button>
-                    </h2>
-                    <div
-                      id="flush-collapseOne"
-                      className="accordion-collapse collapse"
-                      data-bs-parent="#accordionFlushExample"
-                    >
-                      <div className="accordion-body">
-                        <img src={qrCodeUrl} alt="2FA QR Code" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </ul>
+
+            {/* 2FA section */}
+            {!user.twoFactorAuth && (
+              <Button
+                onClick={enable2FA}
+                variant="primary"
+                className="mt-3"
+                disabled={loading}
+              >
+                Enable 2FA
+              </Button>
+            )}
+
+            {/* QR code only appears when 2FA is not active */}
+            {!user.twoFactorAuth && qrCodeUrl && (
+              <div className="mt-3 text-center">
+                <h5>Authenticate QR Code</h5>
+                <img
+                  src={qrCodeUrl}
+                  alt="2FA QR Code"
+                  style={{ width: "200px", height: "200px" }}
+                />
+                <p className="text-muted mt-2">
+                  Scan this code using your authenticator app.
+                </p>
+              </div>
+            )}
+
+            {user.twoFactorAuth && (
+              <p className="text-success mt-3">
+                Two Factor Authentication is enabled.
+              </p>
+            )}
           </Card>
         </Col>
 
+        {/* Search, followers and posts */}
         <Col md="7">
           <Card className="mt-4 p-3">
             <h3 className="text-center bg-light text-dark mt-2">
               Search Users
             </h3>
+
             <Form onSubmit={searchHandler} className="d-flex">
               <Form.Group controlId="keyword">
                 <Form.Control
@@ -393,44 +442,57 @@ function Profile() {
                   onChange={(e) => setKeyword(e.target.value)}
                 />
               </Form.Group>
-              <Button className="btn btn-primary my-2 my-sm-0" type="submit">
+
+              <Button
+                className="my-2 my-sm-0"
+                type="submit"
+              >
                 Search
               </Button>
             </Form>
-            {loading && <Loader />}
-            {error && <Message variant="danger">{error}</Message>}
+
             <ListGroup className="mt-4">
               {results.map((result) => (
                 <ListGroup.Item key={result._id}>
                   <Link to={`/user/${result._id}`}>
-                    <span>{result.username} : </span>
+                    {result.username}
                   </Link>
-                  <Button variant="success" className="ml-4" onClick={()=>followUser(result._id)}>
+
+                  <Button
+                    variant="success"
+                    className="ms-3"
+                    onClick={() => followUser(result._id)}
+                  >
                     Follow
                   </Button>
 
-                  <Button variant="light" onClick={()=>startChartHandler(result._id)}>Chat</Button>
+                  <Button
+                    variant="light"
+                    onClick={() => startChartHandler(result._id)}
+                  >
+                    Chat
+                  </Button>
                 </ListGroup.Item>
               ))}
             </ListGroup>
 
             <Row>
+              {/* Followers */}
               <Col md={6}>
                 <h5 className="mt-4 bg-light p-2 text-center">
                   Followers{" "}
-                  <span class="badge bg-primary rounded-pill">
-                    {user.followers?.length}
+                  <span className="badge bg-primary rounded-pill">
+                    {user.followers?.length || 0}
                   </span>
                 </h5>
 
                 {user.followers?.map((follower) => (
-                  <Row className="g-2">
-                    <Col key={follower._id}>
-                      <Card className="h-100 text-center">
+                  <Row className="g-2 mb-2" key={follower._id}>
+                    <Col>
+                      <Card className="h-100">
                         <Card.Body className="d-flex align-items-center">
                           <Link to={`/user/${follower._id}`}>
                             <Card.Img
-                              variant="top"
                               src={
                                 follower.profilePicture ||
                                 "https://via.placeholder.com/50"
@@ -444,20 +506,22 @@ function Profile() {
                               }}
                             />
                           </Link>
+
                           <Card.Title className="mb-0">
                             <Link to={`/user/${follower._id}`}>
                               {follower.username}
                             </Link>
                           </Card.Title>
 
-                          
                           <Button
-                              variant="success"
-                              className="ms-2 btn-sm"
-                              onClick={() => followUser(follower._id)}
-                            >
-                              Unfollow
-                            </Button>
+                            variant="danger"
+                            className="ms-2 btn-sm"
+                            onClick={() =>
+                              unfollowUser(follower._id)
+                            }
+                          >
+                            Unfollow
+                          </Button>
                         </Card.Body>
                       </Card>
                     </Col>
@@ -465,23 +529,22 @@ function Profile() {
                 ))}
               </Col>
 
+              {/* Following */}
               <Col md={6}>
                 <h5 className="mt-4 bg-light p-2 text-center">
                   Following{" "}
-                  <span class="badge bg-primary rounded-pill">
-                    {user.following?.length}
+                  <span className="badge bg-primary rounded-pill">
+                    {user.following?.length || 0}
                   </span>
                 </h5>
 
-                
                 {user.following?.map((following) => (
-                  <Row className="g-2">
-                    <Col key={following._id}>
-                      <Card className="h-100 text-center">
+                  <Row className="g-2 mb-2" key={following._id}>
+                    <Col>
+                      <Card className="h-100">
                         <Card.Body className="d-flex align-items-center">
                           <Link to={`/user/${following._id}`}>
                             <Card.Img
-                              variant="top"
                               src={
                                 following.profilePicture ||
                                 "https://via.placeholder.com/50"
@@ -495,6 +558,7 @@ function Profile() {
                               }}
                             />
                           </Link>
+
                           <Card.Title className="mb-0">
                             <Link to={`/user/${following._id}`}>
                               {following.username}
@@ -502,53 +566,47 @@ function Profile() {
                           </Card.Title>
 
                           <Button
-                              variant="danger"
-                              className="ms-2 btn-sm"
-                              onClick={() => unfollowUser(following._id)}
-                            >
-                              Unfollow
-                            </Button>
+                            variant="danger"
+                            className="ms-2 btn-sm"
+                            onClick={() =>
+                              unfollowUser(following._id)
+                            }
+                          >
+                            Unfollow
+                          </Button>
                         </Card.Body>
                       </Card>
                     </Col>
                   </Row>
-
-
-
-
-
-
-
-
-
-
                 ))}
               </Col>
             </Row>
-<hr />
+
+            <hr />
+
             <h3 className="text-center mt-4">Your Posts</h3>
+
             <Row className="g-2">
-                {userPosts.map((post) => (
-                  <Col key={post._id} xs={4}>
-                    <Card>
-                      <Link to={`/post/${post._id}`}>
-                        <Card.Img
-                          variant="top"
-                          src={post.image}
-                          alt="Post image"
-                          className="img-fluid"
-                          style={{
-                            width: "100%",
-                            height: "auto",
-                            objectFit: "cover",
-                          }}
-                        />
-                      </Link>
-                    </Card>
-                  </Col>
-                ))}
-              </Row>
-            
+              {userPosts.map((post) => (
+                <Col key={post._id} xs={4}>
+                  <Card>
+                    <Link to={`/post/${post._id}`}>
+                      <Card.Img
+                        variant="top"
+                        src={post.image}
+                        alt="Post"
+                        className="img-fluid"
+                        style={{
+                          width: "100%",
+                          height: "auto",
+                          objectFit: "cover",
+                        }}
+                      />
+                    </Link>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
           </Card>
         </Col>
       </Row>
