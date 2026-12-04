@@ -27,6 +27,8 @@ function Profile() {
   const [profilePicture, setProfilePicture] = useState(null);
   const handleClose = () => setMessage("");
   const [userPosts, setUserPosts] = useState([]); // State for user posts
+  const API_URL = process.env.REACT_APP_API_URL;
+
 
   useEffect(() => {
     const fetchUserProfile = async () => {
@@ -238,8 +240,8 @@ function Profile() {
 
       await axios.post(`/api/users/follow/${userId}`, {}, config);
       setMessage("User followed Successfully");
-
-      const { data } = await axios.get("/api/users/profile", config);
+      const { data } = await axios.get(`${API_URL}/api/users/profile`, config);
+      // const { data } = await axios.get("/api/users/profile", config);
       setUser(data);
     } catch (error) {
       setError(
