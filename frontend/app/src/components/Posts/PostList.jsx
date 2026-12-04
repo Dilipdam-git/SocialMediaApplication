@@ -79,9 +79,8 @@ function PostList({ posts, fetchPosts ,startChartHandler}) {
           {error}
         </Message>
       ) : (
-        {Array.isArray(posts) && posts.map((post) => (
+       {Array.isArray(posts) && posts.map((post) => (
   // existing Card JSX
-))} => (
           <>
             <Card key={post._id} className="my-3">
               <Card.Body>
