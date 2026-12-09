@@ -34,18 +34,24 @@ function Profile() {
     const userInfo = localStorage.getItem("userInfo");
 
     if (!userInfo) {
-      navigate("/login");
-      return null;
+        navigate("/login");
+        return null;
     }
 
     const parsedUser = JSON.parse(userInfo);
 
+    if (!parsedUser.token) {
+        console.error("JWT token is missing");
+        navigate("/login");
+        return null;
+    }
+
     return {
-      headers: {
-        Authorization: `Bearer ${parsedUser.token}`,
-      },
+        headers: {
+            Authorization: `Bearer ${parsedUser.token}`
+        }
     };
-  };
+};
 
   // Fetch user profile
   useEffect(() => {
