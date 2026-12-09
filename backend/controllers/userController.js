@@ -16,9 +16,13 @@ const upload = multer({
         fileSize: 5 * 1024 * 1024
     },
     fileFilter(req, file, cb) {
-        if (
-            ['image/jpeg', 'image/png', 'image/jpg'].includes(file.mimetype)
-        ) {
+        const allowedTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/jpg'
+        ];
+
+        if (allowedTypes.includes(file.mimetype)) {
             cb(null, true);
         } else {
             cb(new Error('Only JPEG, JPG and PNG images are allowed.'));
@@ -59,37 +63,61 @@ const uploadProfilePicture = [
 
             console.log('3. Starting Cloudinary upload');
 
-            
-const result = await new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-        {
-            folder: 'social-media/profiles',
-            resource_type: 'image'
-        },
-        (error, result) => {
-            if (error) {
-                console.error('CLOUDINARY UPLOAD FAILED:', {
-                    message: error.message,
-                    http_code: error.http_code,
-                    name: error.name
-                });
+            const result = await new Promise((resolve, reject) => {
 
-                reject(error);
-            } else {
-                resolve(result);
-            }
+                const stream = cloudinary.uploader.upload_stream(
+                    {
+                        folder: 'social-media/profiles',
+                        resource_type: 'image'
+                    },
+
+                    (error, result) => {
+                        if (error) {
+                            console.error('CLOUDINARY UPLOAD FAILED:', {
+                                message: error.message,
+                                http_code: error.http_code,
+                                name: error.name
+                            });
+
+                            return reject(error);
+                        }
+
+                        resolve(result);
+                    }
+                );
+
+                stream.end(req.file.buffer);
+            });
+
+            console.log('4. Cloudinary upload successful');
+
+            user.profilePicture = result.secure_url;
+
+            await user.save();
+
+            console.log('5. Profile picture saved in MongoDB');
+
+            return res.status(200).json({
+                message: 'Profile picture uploaded successfully',
+                profilePicture: user.profilePicture
+            });
+
+        } catch (error) {
+            console.error('PROFILE UPLOAD ERROR:', error);
+
+            return res.status(500).json({
+                message: error.message || 'Profile upload failed'
+            });
         }
-    );
-
-    stream.end(req.file.buffer);
-});
-
+    })
+];
 
 // ======================================
 // GET USER PROFILE
 // ======================================
 
 const getUserProfile = asyncHandler(async (req, res) => {
+
     const user = await User.findById(req.user._id)
         .populate('followers following')
         .select('-password');
@@ -100,7 +128,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
         });
     }
 
-    res.json(user);
+    return res.json(user);
 });
 
 // ======================================
@@ -108,6 +136,7 @@ const getUserProfile = asyncHandler(async (req, res) => {
 // ======================================
 
 const updateUserProfile = asyncHandler(async (req, res) => {
+
     const user = await User.findById(req.user._id);
 
     if (!user) {
@@ -125,7 +154,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 
     const updatedUser = await user.save();
 
-    res.json({
+    return res.json({
         _id: updatedUser._id,
         username: updatedUser.username,
         email: updatedUser.email,
@@ -140,6 +169,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 // ======================================
 
 const searchUsers = asyncHandler(async (req, res) => {
+
     const keyword = req.query.keyword
         ? {
             username: {
@@ -151,7 +181,7 @@ const searchUsers = asyncHandler(async (req, res) => {
 
     const users = await User.find(keyword).select('-password');
 
-    res.json(users);
+    return res.json(users);
 });
 
 // ======================================
@@ -159,6 +189,7 @@ const searchUsers = asyncHandler(async (req, res) => {
 // ======================================
 
 const followUser = asyncHandler(async (req, res) => {
+
     const userToFollow = await User.findById(req.params.id);
     const currentUser = await User.findById(req.user._id);
 
@@ -179,6 +210,7 @@ const followUser = asyncHandler(async (req, res) => {
     );
 
     if (!alreadyFollowing) {
+
         currentUser.following.push(userToFollow._id);
         userToFollow.followers.push(currentUser._id);
 
@@ -190,7 +222,7 @@ const followUser = asyncHandler(async (req, res) => {
         });
     }
 
-    res.json({
+    return res.json({
         message: 'Already following this user'
     });
 });
@@ -200,6 +232,7 @@ const followUser = asyncHandler(async (req, res) => {
 // ======================================
 
 const unfollowUser = asyncHandler(async (req, res) => {
+
     const userToUnFollow = await User.findById(req.params.id);
     const currentUser = await User.findById(req.user._id);
 
@@ -226,13 +259,14 @@ const unfollowUser = asyncHandler(async (req, res) => {
     await currentUser.save();
     await userToUnFollow.save();
 
-    res.json({
+    return res.json({
         message: 'User Unfollowed'
     });
 });
 
 // ======================================
-// EXPORT CONTROLLERS - KEEP AT THE END
+// EXPORT ALL CONTROLLERS
+// KEEP THIS AT THE VERY BOTTOM
 // ======================================
 
 module.exports = {
