@@ -72,7 +72,19 @@ const uploadProfilePicture = [
                         } else {
                             resolve(result);
                         }
-                    }
+                    }(error, result) => {
+    if (error) {
+        console.error('CLOUDINARY UPLOAD FAILED:', {
+            message: error.message,
+            http_code: error.http_code,
+            name: error.name
+        });
+
+        reject(error);
+    } else {
+        resolve(result);
+    }
+}
                 );
 
                 stream.end(req.file.buffer);
