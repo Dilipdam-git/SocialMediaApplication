@@ -24,26 +24,37 @@ const accessChat = asyncHandler(async (req, res) => {
 // @desc    Send a message
 // @route   POST /api/chat/:chatId/message
 // @access  Private
+
 const sendMessage = asyncHandler(async (req, res) => {
   const { chatId } = req.params;
   const { content } = req.body;
 
   const chat = await Chat.findById(chatId);
 
-  if (chat) {
-    const message = {
-      sender: req.user._id,
-      content,
-      timestamp: Date.now(),
-    };
-
-    chat.messages.push(message);
-    await chat.save();
-    res.json(chat);
-  } else {
+  if (!chat) {
     res.status(404);
     throw new Error('Chat not found');
   }
+
+  const message = {
+    sender: req.user._id,
+    content,
+    timestamp: Date.now(),
+  };
+
+  chat.messages.push(message);
+  await chat.save();
+
+  // Populate sender details so the frontend receives them
+  await chat.populate('messages.sender', 'username profilePicture');
+
+  // Broadcast the new message to everyone in this chat room
+  const io = req.app.get('io');
+  const savedMessage = chat.messages[chat.messages.length - 1];
+
+  io.to(chatId).emit('receiveMessage', savedMessage);
+
+  res.json(chat);
 });
 
 // @desc    Get all chats for a user
