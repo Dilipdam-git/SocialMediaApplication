@@ -6,7 +6,8 @@ import axios from "axios";
 import Loader from "../Loader";
 import Message from "../Message";
 
-const ENDPOINT = 'http://localhost:5000';
+const API_URL = process.env.REACT_APP_API_URL;
+const ENDPOINT = API_URL;
 let socket;
 
 function Chat() {
