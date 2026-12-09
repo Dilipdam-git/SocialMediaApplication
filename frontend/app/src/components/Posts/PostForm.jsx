@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Form, Button } from "react-bootstrap";
 import axios from "axios";
@@ -7,47 +8,70 @@ import Message from "../Message";
 function PostForm({ fetchPosts }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [message, setMessage] = useState("");
-  const handleClose = () => setMessage("");
   const [content, setContent] = useState("");
   const [image, setImage] = useState(null);
+
   const API_URL = process.env.REACT_APP_API_URL;
+
   const submitHandler = async (e) => {
     e.preventDefault();
-    const formData = new FormData();
-    formData.append("content", content);
-    if (image) {
-      formData.append("image", image);
-    }
+
     try {
       setLoading(true);
-      const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+      setError(null);
+
+      const userInfo = JSON.parse(
+        localStorage.getItem("userInfo")
+      );
+
+      if (!userInfo || !userInfo.token) {
+        throw new Error("Please login again.");
+      }
+
+      const formData = new FormData();
+      formData.append("content", content);
+
+      if (image) {
+        formData.append("image", image);
+      }
+
       const config = {
         headers: {
-          "Content-Type": "multipart/form-data",
           Authorization: `Bearer ${userInfo.token}`,
         },
       };
 
-      await axios.post("${API_URL}/api/posts", formData, config);
+      const { data } = await axios.post(
+        `${API_URL}/api/posts`,
+        formData,
+        config
+      );
+
+      console.log("Post created successfully:", data);
+
       setContent("");
       setImage(null);
-      fetchPosts();
-      setLoading(false);
+
+      await fetchPosts();
+
     } catch (error) {
-      setLoading(false);
+      console.error("Post creation error:", error);
+
       setError(
-        error.response && error.response.data.message
-          ? error.response.data.message
-          : error.message
+        error.response?.data?.message || error.message
       );
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <>
       {error && (
-        <Message variant="danger" onClose={() => setError(null)}>
+        <Message
+          variant="danger"
+          onClose={() => setError(null)}
+        >
           {error}
         </Message>
       )}
@@ -60,21 +84,27 @@ function PostForm({ fetchPosts }) {
             value={content}
             onChange={(e) => setContent(e.target.value)}
             required
-          ></Form.Control>
+          />
         </Form.Group>
+
         <Form.Group controlId="image" className="mt-3">
           <Form.Control
             type="file"
-            onChange={(e) => setImage(e.target.files[0])}
-          ></Form.Control>
+            accept="image/jpeg,image/png,image/jpg"
+            onChange={(e) =>
+              setImage(e.target.files[0] || null)
+            }
+          />
         </Form.Group>
+
         <Button
           type="submit"
           variant="primary"
           className="mt-3"
           disabled={loading}
         >
-          {loading ? <Loader size="sm" /> : "Post"}{" "}
+          {loading ? <Loader size="sm" /> : "Post"}
+          {" "}
           <i className="fa-solid fa-upload"></i>
         </Button>
       </Form>
