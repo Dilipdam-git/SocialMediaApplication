@@ -24,21 +24,76 @@ const upload = multer({
 });
 
 // POST /api/users/profile/upload
+
 const uploadProfilePicture = [
     upload.single('profilePicture'),
 
     asyncHandler(async (req, res) => {
-        const user = await User.findById(req.user._id);
+        try {
+            console.log("1. Profile upload request received");
 
-        if (!user) {
-            res.status(404);
-            throw new Error('User not found');
-        }
+            console.log("2. File information:", req.file ? {
+                filename: req.file.originalname,
+                mimetype: req.file.mimetype,
+                size: req.file.size
+            } : "No file received");
 
-        if (!req.file) {
-            res.status(400);
-            throw new Error('Please select a profile picture');
+            const user = await User.findById(req.user._id);
+
+            if (!user) {
+                return res.status(404).json({
+                    message: "User not found"
+                });
+            }
+
+            if (!req.file) {
+                return res.status(400).json({
+                    message: "Please select a profile picture"
+                });
+            }
+
+            console.log("3. Starting Cloudinary upload");
+
+            const result = await new Promise((resolve, reject) => {
+                const stream = cloudinary.uploader.upload_stream(
+                    {
+                        folder: 'social-media/profiles',
+                        resource_type: 'image'
+                    },
+                    (error, result) => {
+                        if (error) {
+                            console.error("Cloudinary error:", error);
+                            reject(error);
+                        } else {
+                            console.log("4. Cloudinary upload successful");
+                            resolve(result);
+                        }
+                    }
+                );
+
+                stream.end(req.file.buffer);
+            });
+
+            user.profilePicture = result.secure_url;
+
+            await user.save();
+
+            console.log("5. Profile picture saved in MongoDB");
+
+            res.json({
+                profilePicture: user.profilePicture
+            });
+
+        } catch (error) {
+            console.error("PROFILE UPLOAD ERROR:", error);
+
+            res.status(500).json({
+                message: error.message
+            });
         }
+    })
+];
+
 
         // Upload image to Cloudinary
         const result = await new Promise((resolve, reject) => {
