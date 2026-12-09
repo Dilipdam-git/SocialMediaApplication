@@ -363,12 +363,12 @@ function Profile() {
             <Form onSubmit={uploadProfilePictureHandler}>
               <Form.Group>
                 <Form.Control
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) =>
-                    setProfilePicture(e.target.files[0])
-                  }
-                />
+                 type="file"
+                 accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                 onChange={(e) =>
+                 setProfilePicture(e.target.files[0] || null)
+                }
+               />
               </Form.Group>
 
               <Button
@@ -587,26 +587,27 @@ function Profile() {
             <h3 className="text-center mt-4">Your Posts</h3>
 
             <Row className="g-2">
-              {userPosts.map((post) => (
-                <Col key={post._id} xs={4}>
-                  <Card>
-                    <Link to={`/post/${post._id}`}>
-                      <Card.Img
-                        variant="top"
-                        src={post.image}
-                        alt="Post"
-                        className="img-fluid"
-                        style={{
-                          width: "100%",
-                          height: "auto",
-                          objectFit: "cover",
-                        }}
-                      />
-                    </Link>
-                  </Card>
-                </Col>
-              ))}
-            </Row>
+  {userPosts.map((post) => (
+    <Col key={post._id} xs={4}>
+      <Card>
+        <Link to={`/post/${post._id}`}>
+          {post.image ? (
+            <Card.Img
+              variant="top"
+              src={post.image}
+              alt="Post"
+              className="img-fluid"
+            />
+          ) : (
+            <Card.Body>
+              <p>{post.content}</p>
+            </Card.Body>
+          )}
+        </Link>
+      </Card>
+    </Col>
+  ))}
+</Row>
           </Card>
         </Col>
       </Row>
