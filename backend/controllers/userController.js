@@ -59,58 +59,31 @@ const uploadProfilePicture = [
 
             console.log('3. Starting Cloudinary upload');
 
-            const result = await new Promise((resolve, reject) => {
-                const stream = cloudinary.uploader.upload_stream(
-                    {
-                        folder: 'social-media/profiles',
-                        resource_type: 'image'
-                    },
-                    (error, result) => {
-                        if (error) {
-                            console.error('Cloudinary error:', error);
-                            reject(error);
-                        } else {
-                            resolve(result);
-                        }
-                    }(error, result) => {
-    if (error) {
-        console.error('CLOUDINARY UPLOAD FAILED:', {
-            message: error.message,
-            http_code: error.http_code,
-            name: error.name
-        });
+            
+const result = await new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+        {
+            folder: 'social-media/profiles',
+            resource_type: 'image'
+        },
+        (error, result) => {
+            if (error) {
+                console.error('CLOUDINARY UPLOAD FAILED:', {
+                    message: error.message,
+                    http_code: error.http_code,
+                    name: error.name
+                });
 
-        reject(error);
-    } else {
-        resolve(result);
-    }
-}
-                );
-
-                stream.end(req.file.buffer);
-            });
-
-            console.log('4. Cloudinary upload successful');
-
-            user.profilePicture = result.secure_url;
-
-            await user.save();
-
-            console.log('5. Profile picture saved in MongoDB');
-
-            return res.json({
-                profilePicture: user.profilePicture
-            });
-
-        } catch (error) {
-            console.error('PROFILE UPLOAD ERROR:', error);
-
-            return res.status(500).json({
-                message: error.message || 'Profile upload failed'
-            });
+                reject(error);
+            } else {
+                resolve(result);
+            }
         }
-    })
-];
+    );
+
+    stream.end(req.file.buffer);
+});
+
 
 // ======================================
 // GET USER PROFILE
