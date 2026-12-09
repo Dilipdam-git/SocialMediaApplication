@@ -72,7 +72,7 @@ function Chat() {
       const { data } = await axios.post(`${API_URL}/api/chat/${chatId}/message`, { content: messageContent }, config);
       const lastMessage = data.messages[data.messages.length - 1]; // Get the last message
  
-      socket.emit('sendMessage', { chatId,  "content":lastMessage.content});
+      // socket.emit('sendMessage', { chatId,  "content":lastMessage.content});
       setMessageContent('');
     } catch (error) {
       setError(error.response && error.response.data.message ? error.response.data.message : error.message);
