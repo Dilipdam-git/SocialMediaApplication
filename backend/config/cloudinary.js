@@ -6,5 +6,21 @@ cloudinary.config({
     api_key: process.env.CLOUDINARY_API_KEY,
     api_secret: process.env.CLOUDINARY_API_SECRET
 });
+const result = await new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+        {
+            folder: 'social-media/profiles',
+            resource_type: 'image'
+        },
+        (error, result) => {
+            if (error) {
+                reject(error);
+            } else {
+                resolve(result);
+            }
+        }
+    );
 
+    stream.end(req.file.buffer);
+});
 module.exports = cloudinary;
